@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轻量股票看盘工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        .stock-up { color: #ef4444; }
+        .stock-down { color: # 010b981; }
+        .chart-container { height: 500px; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // 模拟股票基础数据
+        const mockStockList = [
+            { code: '600519', name: '贵州茅台', price: 1720.50, change: 1.23, pe: 32.5, volume: 234567 },
+            { code: '000858', name: '五粮液', price: 168.32, change: -0.78, pe: 22.1, volume: 187654 },
+            { code: '002594', name: '比亚迪', price: 235.67, change: 2.45, pe: 28.7, volume: 345678 },
+            { code: '601318', name: '中国平安', price: 42.15, change: 0.36, pe: 8.9, volume: 567890 },
+            { code: '300750', name: '宁德时代', price: 198.45, change: -1.12, pe: 24.3, volume: 278901 },
+            { code: '600036', name: '招商银行', price: 32.78, change: 0.62, pe: 6.8, volume: 456123 },
+        ];
+
+        // 生成模拟K线数据
+        const generateKlineData = (days = 120) => {
+            const data = [];
+            let basePrice = 100;
+            for(let i = days; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const open = basePrice + (Math.random() - 0.5) * 10;
+                const close = open + (Math.random() - 0.5) * 10;
+                const high = Math.max(open, close) + Math.random() * 5;
+                const low = Math.min(open, close) - Math.random() * 5;
+                const volume = Math.floor(Math.random() * 1000000);
+                data.push([
+                    date.toISOString().split('T')[0],
+                    open.toFixed(2),
+                    close.toFixed(2),
+                    low.toFixed(2),
+                    high.toFixed(2),
+                    volume
+                ]);
+                basePrice = close;
+            }
+            return data;
+        };
+
+        // K线图组件
+        const KlineChart = ({ stockCode }) => {
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
+
+            useEffect(() => {
+                if(!chartRef.current) return;
+                if(!chartInstance.current) {
+                    chartInstance.current = echarts.init(chartRef.current);
+                }
+
+                const klineData = generateKlineData();
+                const dates = klineData.map(item => item[0]);
+                const values = klineData.map(item => [item[1], item[2], item[3], item[4]]);
+                const volumes = klineData.map((item, idx) => [idx, item[5], item[1] > item[2] ? 1 : -1]);
+
+                const option = {
+                    tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+                    xAxis: { type: 'category', data: dates, scale: true },
+                    yAxis: [
+                        { type: 'value', scale: true, position: 'right' },
+                        { type: 'value', scale: true, position: 'left', show: false }
+                    ],
+                    dataZoom: [
+                        { type: 'inside', xAxisIndex: [0, 1], start: 70, end: 100 },
+                        { show: true, xAxisIndex: [0, 1], type: 'slider', bottom: 10, start: 70, end: 100 }
+                    ],
+                    series: [
+                        {
+                            name: 'K线',
+                            type: 'candlestick',
+                            data: values,
+                            itemStyle: { color: '#ef4444', color0: '# 010b981' }
+                        },
+                        {
+                            name: 'MA5',
+                            type: 'line',
+                            data: values.map((v,i) => i >=4 ? values.slice(i-4,i+1).reduce((sum,item)=>sum+parseFloat(item[1]),0)/5 : null),
+                            smooth: true, lineStyle: { opacity: 0.7 },
+                            symbol: 'none'
+                        },
+                        {
+                            name: 'MA10',
+                            type: 'line',
+                            data: values.map((v,i) => i >=9 ? values.slice(i-9,i+1).reduce((sum,item)=>sum+parseFloat(item[1]),0)/10 : null),
+                            smooth: true, lineStyle: { opacity: 0.7 },
+                            symbol: 'none'
+                        },
+                  

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙辰工具箱</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #2c3e50 0%, #000 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', sans-serif;
+            color: #fff;
+        }
+        .container {
+            text-align: center;
+            padding: 40px 30px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            color: #34d399;
+            text-shadow: 0 0 15px rgba(52,211,153,0.5);
+        }
+        .tool-btn {
+            padding: 16px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(90deg, #34d399, #2dd4bf);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(52,211,153,0.4);
+            text-decoration: none;
+            display: inline-block;
+        }
+        .tool-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(52,211,153,0.6);
+            background: linear-gradient(90deg, #2dd4bf, #34d399);
+        }
+        .tool-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 10px rgba(52,211,153,0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>龙辰工具箱</h1>
+        <!-- 跳转至重量计算器页面 -->
+        <a href="https://d.kstore.dev/download/15599/zljs.html" class="tool-btn" target="_blank" onclick="window.open(this.href,'_blank','width=800,height=600');return false;">打开重量计算器</a>
+    </div>
+</body>
+</html>

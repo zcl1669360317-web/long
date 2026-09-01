@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>重量计算器</title>
+    <style>
+        /* 全局基础样式：统一盒模型+字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            padding: 15px; /* 移动端减小内边距 */
+            font-family: Arial, sans-serif;
+            background: #f8f9fa;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 20px;
+        }
+        /* 计算器主体：自适应宽度+最大宽度限制 */
+        .box {
+            width: 100%; /* 占满父容器宽度 */
+            max-width: 380px; /* 最大宽度不变，避免大屏过宽 */
+            margin: 0 auto;
+            background: white;
+            padding: 20px; /* 基础内边距，小屏自动适配 */
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        /* 标题：响应式字体大小 */
+        h3 {
+            text-align: center;
+            color: #333;
+            margin: 0 0 18px;
+            font-size: clamp(1.2rem, 5vw, 1.4rem); /* 随屏幕宽度变化，最小1.2rem，最大1.4rem */
+        }
+        /* 输入区：统一间距，适配小屏 */
+        .input-group {
+            margin: 10px 0; /* 减小间距，适配小屏 */
+        }
+        .input-group label {
+            display: block;
+            font-size: clamp(0.85rem, 3vw, 0.9rem); /* 响应式字体 */
+            color: #666;
+            margin-bottom: 4px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 8px 10px; /* 减小输入框内边距，适配小屏高度 */
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: clamp(0.85rem, 3vw, 0.9rem);
+            outline: none;
+        }
+        /* 按钮区：适配小屏，避免按钮过窄 */
+        .btn-group {
+            display: flex;
+            gap: 8px; /* 减小按钮间距 */
+            margin: 12px 0;
+        }
+        .btn-group button {
+            padding: 9px 0; /* 减小按钮高度 */
+            border: none;
+            border-radius: 4px;
+            font-size: clamp(0.85rem, 3vw, 0.9rem);
+            cursor: pointer;
+            flex: 1; /* 按钮均分宽度，适配任何屏幕 */
+        }
+        #modifyRatioBtn {
+            background: #ff9800;
+            color: white;
+        }
+        #calcBtn {
+            background: #2196F3;
+            color: white;
+        }
+        /* 比例提示：适配小屏显示 */
+        .ratio-info {
+            text-align: center;
+            font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+            color: #333;
+            margin: 8px 0;
+            padding: 4px; /* 减小内边距 */
+            background: #f5f5f5;
+            border-radius: 4px;
+            white-space: nowrap; /* 防止文字换行导致高度增加 */
+            overflow: hidden;
+            text-overflow: ellipsis; /* 极端小屏时文字溢出显示省略号 */
+        }
+        /* 上一次结果区：适配小屏间距和字体 */
+        .last-result {
+            margin-top: 15px;
+            padding: 12px; /* 减小内边距 */
+            background: #f5f5f5;
+            border-radius: 4px;
+        }
+        .last-result h4 {
+            text-align: center;
+            color: #666;
+            font-size: clamp(0.85rem, 3vw, 0.95rem);
+            margin: 0 0 8px;
+        }
+        .last-result p {
+            margin: 6px 0; /* 减小段落间距 */
+            font-size: clamp(0.85rem, 3vw, 0.95rem);
+            color: #333;
+        }
+        /* 弹窗样式：关键适配，确保小屏不溢出 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 15px; /* 弹窗内边距，避免小屏贴边 */
+        }
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 300px; /* 弹窗最大宽度，适配小屏 */
+            box-sizing: border-box;
+        }
+        .modal h4 {
+            text-align: center;
+            color: #333;
+            margin: 0 0 12px;
+            font-size: clamp(0.9rem, 3.5vw, 1rem);
+        }
+        .modal .input-group {
+            margin: 8px 0;
+        }
+        .modal-tip {
+            text-align: center;
+            font-size: clamp(0.8rem, 2.5vw, 0.85rem);
+            margin: 6px 0;
+            height: 18px;
+            line-height: 18px;
+        }
+        .modal-success {
+            color: #28a745;
+        }
+        .modal-error {
+            color: #dc3545;
+        }
+        .modal-btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 8px 0;
+            font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+        }
+        #confirmModalBtn, #closeResultBtn, #confirmRefreshBtn {
+            background: #4CAF50;
+            color: white;
+        }
+        #cancelModalBtn, #cancelRefreshBtn {
+            background: #ccc;
+            color: #333;
+        }
+        .result-modal-content p {
+            margin: 10px 0;
+            font-size: clamp(0.9rem, 3vw, 1rem);
+            color: #333;
+        }
+        /* 刷新确认弹窗样式（新增） */
+        .refresh-modal-content p {
+            text-align: center;
+            margin: 0 0 15px;
+            font-size: clamp(0.85rem, 3vw, 0.95rem);
+            color: #333;
+        }
+        /* 针对超小屏（如手机竖屏）的额外适配 */
+        @media (max-width: 320px) {
+            .btn-group {
+                gap: 6px;
+            }
+            .modal-content {
+                padding: 15px;
+            }
+            .last-result {
+                padding: 10px;
+            }
+        }
+        /* 针对大屏（如平板/电脑）的优化，保持原有体验 */
+        @media (min-width: 768px) {
+            body {
+                padding: 20px;
+                padding-top: 30px;
+            }
+            .box {
+                padding: 22px;
+            }
+            .input-group {
+                margin: 12px 0;
+            }
+            .input-group input {
+                padding: 9px;
+            }
+            .btn-group {
+                gap: 10px;
+                margin: 15px 0;
+            }
+            .btn-group button {
+                padding: 10px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h3>重量计算器</h3>
+        <!-- 重量输入区：新增“总重量”输入框 -->
+        <div class="input-group">
+            <label>天诚重量（可选）</label>
+            <input type="number" id="tcWeight" step="0.001" placeholder="例如：1.2">
+        </div>
+        <div class="input-group">
+            <label>秋盛重量（可选）</label>
+            <input type="number" id="qcWeight" step="0.001" placeholder="例如：1.68">
+        </div>
+        <div class="input-group">
+            <label>涤纶重量（可选）</label>
+            <input type="number" id="dlWeight" step="0.001" placeholder="例如：1.92">
+        </div>
+        <div class="input-group">
+            <label>总重量（可选）</label>
+            <input type="number" id="totalWeight" step="0.001" placeholder="输入总重，自动算各材料重量">
+        </div>
+        <!-- 按钮区 -->
+        <div class="btn-group">
+            <button id="modifyRatioBtn">修改比例</button>
+            <button id="calcBtn">生成结果</button>
+        </div>
+        <!-- 当前比例提示 -->
+        <div class="ratio-info">当前使用比例：天诚25% / 秋盛35% / 涤纶40%</div>
+        <!-- 上一次结果显示区 -->
+        <div class="last-result">
+            <h4>上一次生成结果</h4>
+            <p>天诚重量：<span id="lastTc">--</span></p>
+            <p>秋盛重量：<span id="lastQc">--</span></p>
+            <p>涤纶重量：<span id="lastDl">--</span></p>
+            <p>总重量：<span id="lastTotal">--</span></p>
+        </div>
+    </div>
+    <!-- 1. 比例修改弹窗 -->
+    <div class="modal" id="ratioModal">
+        <div class="modal-content">
+            <h4>修改材料比例</h4>
+            <div class="input-group">
+                <label>天诚占比（%）</label>
+                <input type="number" id="modalTcRatio" value="25" step="0.1" min="0.1" max="99.8">
+            </div>
+            <div class="input-group">
+                <label>秋盛占比（%）</label>
+                <input type="number" id="modalQcRatio" value="35" step="0.1" min="0.1" max="99.8">
+            </div>
+            <div class="input-group">
+                <label>涤纶占比（%）</label>
+                <input type="number" id="modalDlRatio" value="40" step="0.1" min="0.1" max="99.8">
+            </div>
+            <div class="modal-tip modal-success" id="modalTip">比例总和正常（100%）</div>
+            <div class="modal-btn-group">
+                <button class="modal-btn" id="confirmModalBtn">确认比例</button>
+                <button class="modal-btn" id="cancelModalBtn">取消</button>
+            </div>
+        </div>
+    </div>
+    <!-- 2. 新结果弹窗 -->
+    <div class="modal" id="resultModal">
+        <div class="modal-content result-modal-content">
+            <h4>本次生成结果</h4>
+            <p>天诚重量：<span id="currTc">--</span></p>
+            <p>秋盛重量：<span id="currQc">--</span></p>
+            <p>涤纶重量：<span id="currDl">--</span></p>
+            <p>总重量：<span id="currTotal">--</span></p>
+            <div class="modal-btn-group">
+                <button class="modal-btn" id="closeResultBtn">确认</button>
+            </div>
+        </div>
+    </div>
+    <!-- 3. 刷新确认弹窗（新增） -->
+    <div class="modal" id="refreshModal">
+        <div class="modal-content refresh-modal-content">
+            <h4>确认刷新</h4>
+            <p>刷新后上一次结果会丢失，是否继续？</p>
+            <div class="modal-btn-group">
+                <button class="modal-btn" id="confirmRefreshBtn">确认刷新</button>
+                <button class="modal-btn" id="cancelRefreshBtn">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 新增：刷新打断与弹窗确认功能
+        let isConfirmedRefresh = false; // 标记是否确认刷新
+        const refreshModal = document.getElementById('refreshModal');
+        const confirmRefreshBtn = document.getElementById('confirmRefreshBtn');
+        const cancelRefreshBtn = document.getElementById('cancelRefreshBtn');
+
+        // 1. 监听页面刷新/关闭事件
+        window.addEventListener('beforeunload', function(e) {
+            // 若未确认刷新，阻止默认事件并弹出自定义弹窗
+            if (!isConfirmedRefresh) {
+                // 阻止浏览器默认提示（部分浏览器需返回字符串）
+                e.preventDefault();
+                e.returnValue = ''; // 兼容部分浏览器
+                // 显示自定义刷新确认弹窗
+                refreshModal.style.display = 'flex';
+                // 暂停事件传播，避免立即刷新
+                return false;
+            }
+        });
+
+        // 2. 确认刷新：允许页面刷新
+        confirmRefreshBtn.addEventListener('click', function() {
+            isConfirmedRefresh = true;
+            refreshModal.style.display = 'none';
+            // 触发页面刷新
+            window.location.reload();
+        });
+
+        // 3. 取消刷新：隐藏弹窗，不刷新页面
+        cancelRefreshBtn.addEventListener('click', function() {
+            isConfirmedRefresh = false;
+            refreshModal.style.display = 'none';
+        });
+
+        // 4. 点击弹窗外部关闭刷新弹窗
+        refreshModal.addEventListener('click', function(e) {
+            if (e.target === refreshModal) {
+                isConfirmedRefresh = false;
+                refreshModal.style.display = 'none';
+            }
+        });
+
+        // ---------------------- 原有计算器功能（无任何修改） ----------------------
+        // 1. 初始化数据（功能不变）
+        let currentRatio = { tc: 0.25, qc: 0.35, dl: 0.4 }; // 小数形式比例
+        let lastResult = { tc: '--', qc: '--', dl: '--', total: '--' };
+        // 2. 获取所有DOM元素（功能不变）
+        // 重量输入框（含新增的总重量）
+        const tcWeight = document.getElementById('tcWeight');
+        const qcWeight = document.getElementById('qcWeight');
+        const dlWeight = document.getElementById('dlWeight');
+        const totalWeight = document.getElementById('totalWeight');
+        const modifyRatioBtn = document.getElementById('modifyRatioBtn');
+        const calcBtn = document.getElementById('calcBtn');
+        const ratioInfo = document.querySelector('.ratio-info');
+        // 上一次结果元素
+        const lastTc = document.getElementById('lastTc');
+        const lastQc = document.getElementById('lastQc');
+        const lastDl = document.getElementById('lastDl');
+        const lastTotal = document.getElementById('lastTotal');
+        // 比例弹窗元素
+        const ratioModal = document.getElementById('ratioModal');
+        const modalTcRatio = document.getElementById('modalTcRatio');
+        const modalQcRatio = document.getElementById('modalQcRatio');
+        const modalDlRatio = document.getElementById('modalDlRatio');
+        const modalTip = document.getElementById('modalTip');
+        const confirmModalBtn = document.getElementById('confirmModalBtn');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        // 结果弹窗元素
+        const resultModal = document.getElementById('resultModal');
+        const currTc = document.getElementById('currTc');
+        const currQc = document.getElementById('currQc');
+        const currDl = document.getElementById('currDl');
+        const currTotal = document.getElementById('currTotal');
+        const closeResultBtn = document.getElementById('closeResultBtn');
+        // 3. 比例修改弹窗功能（不变）
+        modifyRatioBtn.addEventListener('click', () => {
+            modalTcRatio.value = (currentRatio.tc * 100).toFixed(1);
+            modalQcRatio.value = (currentRatio.qc * 100).toFixed(1);
+            modalDlRatio.value = (currentRatio.dl * 100).toFixed(1);
+            checkModalRatio();
+            ratioModal.style.display = 'flex';
+        });
+        function closeRatioModal() { ratioModal.style.display = 'none'; }
+        cancelModalBtn.addEventListener('click', closeRatioModal);
+        ratioModal.addEventListener('click', (e) => e.target === ratioModal && closeRatioModal());
+        function checkModalRatio() {
+            const sum = Number(modalTcRatio.value) + Number(modalQcRatio.value) + Number(modalDlRatio.value);
+            if (Math.abs(sum - 100) <= 0.1) {
+                modalTip.textContent = `比例总和正常（${sum.toFixed(1)}%）`;
+                modalTip.className = 'modal-tip modal-success';
+                confirmModalBtn.disabled = false;
+            } else {
+                modalTip.textContent = `比例总和${sum.toFixed(1)}%，需等于100%`;
+                modalTip.className = 'modal-tip modal-error';
+                confirmModalBtn.disabled = true;
+            }
+        }
+        [modalTcRatio, modalQcRatio, modalDlRatio].forEach(inp => inp.addEventListener('input', checkModalRatio));
+        confirmModalBtn.addEventListener('click', () => {
+            currentRatio.tc = Number(modalTcRatio.value) / 100;
+            currentRatio.qc = Number(modalQcRatio.value) / 100;
+            currentRatio.dl = Number(modalDlRatio.value) / 100;
+            ratioInfo.textContent = `当前使用比例：天诚${(currentRatio.tc*100).toFixed(1)}% / 秋盛${(currentRatio.qc*100).toFixed(1)}% / 涤纶${(currentRatio.dl*100).toFixed(1)}%`;
+            closeRatioModal();
+        });
+        // 4. 核心优化：支持总重量输入计算（功能不变）
+        calcBtn.addEventListener('click', () => {
+            // 步骤1：获取输入值（新增总重量判断）
+            const tcVal = Number(tcWeight.value) || 0;
+            const qcVal = Number(qcWeight.value) || 0;
+            const dlVal = Number(dlWeight.value) || 0;
+            const totalVal = Number(totalWeight.value) || 0;
+            let inputWeight = 0, inputType = '';
+            // 判断输入类型（新增“总重量”类型）
+            if (tcVal > 0) { inputWeight = tcVal; inputType = 'tc'; }
+            else if (qcVal > 0) { inputWeight = qcVal; inputType = 'qc'; }
+            else if (dlVal > 0) { inputWeight = dlVal; inputType = 'dl'; }
+            else if (totalVal > 0) { inputWeight = totalVal; inputType = 'total'; }
+            else { alert('请先在一个重量输入框填数值！'); return; }
+            // 步骤2：计算结果（新增总重量计算逻辑）
+            let tc, qc, dl, total;
+            switch (inputType) {
+                case 'tc': // 天诚重量 → 算总重和其他
+                    total = inputWeight / currentRatio.tc;
+                    qc = total * currentRatio.qc;
+                    dl = total * currentRatio.dl;
+                    tc = inputWeight;
+                    break;
+                case 'qc': // 秋盛重量 → 算总重和其他
+                    total = inputWeight / currentRatio.qc;
+                    tc = total * currentRatio.tc;
+                    dl = total * currentRatio.dl;
+                    qc = inputWeight;
+                    break;
+                case 'dl': // 涤纶重量 → 算总重和其他
+                    total = inputWeight / currentRatio.dl;
+                    tc = total * currentRatio.tc;
+                    qc = total * currentRatio.qc;
+                    dl = inputWeight;
+                    break;
+                case 'total': // 总重量 → 直接算各材料重量（核心新增）
+                    total = inputWeight;
+                    tc = total * currentRatio.tc;
+                    qc = total * currentRatio.qc;
+                    dl = total * currentRatio.dl;
+                    break;
+            }
+            // 步骤3：格式化结果并更新显示
+            const formattedResult = {
+                tc: tc.toFixed(3),
+                qc: qc.toFixed(3),
+                dl: dl.toFixed(3),
+                total: total.toFixed(3)
+            };
+            // 更新上一次结果
+            lastResult = { ...formattedResult };
+            lastTc.textContent = lastResult.tc;
+            lastQc.textContent = lastResult.qc;
+            lastDl.textContent = lastResult.dl;
+            lastTotal.textContent = lastResult.total;
+            // 弹窗显示本次结果
+            currTc.textContent = formattedResult.tc;
+            currQc.textContent = formattedResult.qc;
+            currDl.textContent = formattedResult.dl;
+            currTotal.textContent = formattedResult.total;
+            resultModal.style.display = 'flex';
+            // 步骤4：清空所有重量输入框（含总重量）
+            tcWeight.value = '';
+            qcWeight.value = '';
+            dlWeight.value = '';
+            totalWeight.value = '';
+        });
+        // 关闭结果弹窗（功能不变）
+        closeResultBtn.addEventListener('click', () => resultModal.style.display = 'none');
+        resultModal.addEventListener('click', (e) => e.target === resultModal && (resultModal.style.display = 'none'));
+    </script>
+</body>
+</html>

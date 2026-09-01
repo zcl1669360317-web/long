@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>塑料米计数器</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            padding: 12px;
+            background: #f5f7fa;
+            max-width: 100%;
+            overflow-x: hidden;
+            padding-bottom: 32px;
+            min-height: 100vh;
+        }
+        .box {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+        h2 {
+            font-size: 20px;
+            margin-bottom: 12px;
+            color: #222;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .save-status {
+            font-size: 13px;
+            color: #2e7d32;
+            font-weight: normal;
+            background: #e8f5e9;
+            padding: 2px 12px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.3s;
+        }
+        .save-status.saving {
+            color: #e65100;
+            background: #fff3e0;
+        }
+        .row-gap {
+            margin: 8px 0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        input {
+            border: 1px solid #ccc;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #fafafa;
+            transition: border 0.2s;
+        }
+        input:focus {
+            border-color: #2b78e4;
+            outline: none;
+            background: #fff;
+        }
+        input.small-ratio {
+            width: 72px !important;
+            padding: 8px 6px;
+            font-size: 15px;
+            text-align: center;
+        }
+        input.qty-edit-input {
+            width: 56px;
+            border: 1px solid #888;
+            text-align: center;
+            padding: 2px 4px;
+            font-size: 14px;
+            border-radius: 4px;
+            background: #fff;
+        }
+        input.qty-edit-input:focus {
+            border-color: #2b78e4;
+        }
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            color: #fff;
+            background: #2b78e4;
+            font-weight: 500;
+            touch-action: manipulation;
+            transition: transform 0.1s, opacity 0.2s;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        button:active {
+            transform: scale(0.96);
+        }
+        button.del {
+            background: #e53935;
+        }
+        button.row-clear-btn {
+            background: #7b1fa2;
+        }
+        button.warn {
+            background: #f57c00;
+            color: #fff;
+        }
+        button.plus {
+            background: #00897b;
+        }
+        button.lock-btn {
+            background: #455a64;
+        }
+        button.stat-btn {
+            background: #303f9f;
+        }
+        button.success-btn {
+            background: #2e7d32;
+        }
+        button.outline-btn {
+            background: transparent;
+            color: #2b78e4;
+            border: 1.5px solid #2b78e4;
+        }
+        button.outline-btn:hover {
+            background: #e3f2fd;
+        }
+        button.small-btn {
+            padding: 4px 10px;
+            font-size: 12px;
+            min-height: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        th,
+        td {
+            border: 1px solid #e0e0e0;
+            padding: 6px 6px;
+            vertical-align: middle;
+            text-align: center;
+        }
+        th {
+            background: #f0f2f5;
+            font-weight: 600;
+            color: #333;
+        }
+        .name-cell {
+            min-width: 80px;
+            font-weight: 500;
+            text-align: left;
+            padding-left: 8px;
+        }
+        .grid-2x2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+        }
+        .grid-2x2 button {
+            padding: 6px 0;
+            font-size: 14px;
+            min-height: 34px;
+            border-radius: 6px;
+        }
+        .action-cell {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .action-cell button {
+            padding: 4px 10px;
+            font-size: 12px;
+            min-height: 30px;
+        }
+        .mix-area {
+            background: #fff;
+            padding: 16px 18px;
+            border-radius: 12px;
+            margin-top: 12px;
+        }
+        select {
+            padding: 10px 12px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: #fafafa;
+            min-width: 120px;
+            flex: 1;
+            min-height: 44px;
+        }
+        select:focus {
+            border-color: #2b78e4;
+            outline: none;
+        }
+        .tip {
+            font-size: 13px;
+            color: #777;
+            margin: 8px 0;
+            line-height: 1.5;
+            background: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+        .mix-show {
+            font-weight: bold;
+            color: #c2410c;
+            font-size: 15px;
+        }
+        .ratio-view-text {
+            font-size: 17px;
+            font-weight: bold;
+            padding: 0 6px;
+            color: #1a237e;
+        }
+        .hide-el {
+            display: none !important;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .mt-1 {
+            margin-top: 8px;
+        }
+        .mb-1 {
+            margin-bottom: 8px;
+        }
+        .text-muted {
+            color: #888;
+            font-size: 13px;
+        }
+        .badge {
+            display: inline-block;
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 0 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            line-height: 22px;
+        }
+        /* 手机优化 */
+        @media (max-width: 480px) {
+            body {
+                padding: 8px;
+            }
+            .box {
+                padding: 12px 14px;
+            }
+            h2 {
+                font-size: 18px;
+            }
+            button {
+                padding: 6px 12px;
+                font-size: 13px;
+                min-height: 36px;
+            }
+            input {
+                padding: 8px 10px;
+                font-size: 15px;
+            }
+            th,
+            td {
+                padding: 4px 4px;
+                font-size: 12px;
+            }
+            .name-cell {
+                min-width: 60px;
+                font-size: 12px;
+            }
+            .grid-2x2 button {
+                padding: 4px 0;
+                font-size: 12px;
+                min-height: 30px;
+            }
+            .action-cell button {
+                padding: 3px 8px;
+                font-size: 11px;
+                min-height: 26px;
+            }
+            .row-gap {
+                gap: 6px;
+            }
+            select {
+                padding: 8px 10px;
+                font-size: 15px;
+                min-height: 38px;
+                min-width: 90px;
+            }
+            .small-ratio {
+                width: 60px !important;
+                padding: 6px 4px !important;
+                font-size: 14px !important;
+            }
+            .qty-edit-input {
+                width: 44px !important;
+                font-size: 12px !important;
+                padding: 2px 2px !important;
+            }
+            .save-status {
+                font-size: 11px;
+                padding: 1px 10px;
+            }
+            .tip {
+                font-size: 12px;
+                padding: 6px 10px;
+            }
+        }
+        @media (max-width: 380px) {
+            .grid-2x2 {
+                grid-template-columns: 1fr 1fr;
+                gap: 3px;
+            }
+            .grid-2x2 button {
+                font-size: 11px;
+                padding: 3px 0;
+                min-height: 26px;
+            }
+            th,
+            td {
+                font-size: 11px;
+                padding: 3px 2px;
+            }
+            .name-cell {
+                min-width: 50px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h2>
+            📦 塑料米计数器
+            <span class="save-status" id="saveStatus">● 已自动保存</span>
+        </h2>
+        <div class="row-gap">
+            <input id="newName" placeholder="输入物料名称" style="flex:1;min-width:120px;">
+            <button onclick="addRow()">➕ 新增</button>
+        </div>
+        <div class="row-gap">
+            <button class="stat-btn" onclick="calcTotal()">📊 统计总量</button>
+            <button class="warn" onclick="clearAllQty()">🗑️ 一键清空</button>
+            <button class="success-btn" onclick="manualSave()">💾 保存到本地</button>
+        </div>
+        <div class="row-gap">
+            <button class="outline-btn" onclick="saveFile()">📥 导出备份</button>
+            <button class="outline-btn" onclick="document.getElementById('fileIn').click()">📤 导入备份</button>
+            <input type="file" id="fileIn" accept=".json" style="display:none" onchange="readFile(this)">
+        </div>
+        <div class="tip">
+            💡 数据自动保存在手机浏览器中，关闭页面再打开自动恢复。建议定期「导出备份」以防丢失。
+        </div>
+    </div>
+
+    <div class="box" style="overflow-x:auto;">
+        <table id="mainTable">
+            <thead>
+                <tr>
+                    <th style="min-width:80px;">物料名称</th>
+                    <th style="min-width:90px;">混料+计数=合计</th>
+                    <th style="min-width:100px;">加数量</th>
+                    <th style="min-width:90px;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+        <div class="text-muted" style="text-align:center;padding:4px 0;" id="emptyTip">暂无物料，请添加</div>
+    </div>
+
+    <div class="mix-area box">
+        <h2>🔀 混料计算</h2>
+        <div class="row-gap">
+            <select id="mixSel1"><option value="">选择物料1</option></select>
+            <select id="mixSel2"><option value="">选择物料2</option></select>
+        </div>
+
+        <div id="ratioInputWrap" class="row-gap">
+            <input class="small-ratio" id="ratioA" placeholder="比例" type="number" value="0" min="0" step="1">
+            <span style="font-weight:bold;font-size:18px;">:</span>
+            <input class="small-ratio" id="ratioB" placeholder="比例" type="number" value="0" min="0" step="1">
+            <button class="lock-btn" onclick="confirmRatio()">🔒 确认比例</button>
+        </div>
+
+        <div id="ratioTextWrap" class="row-gap hide-el">
+            <span class="ratio-view-text">已锁定：<span id="showRatioVal"></span></span>
+            <button class="outline-btn" onclick="unlockRatio()">✏️ 修改比例</button>
+        </div>
+
+        <div class="row-gap">
+            <input class="small-ratio" id="bucketNum" placeholder="桶数" type="number" value="0" min="0" step="1" style="width:80px !important;">
+            <button class="plus" onclick="bucketAddOneConfirm()">桶数 +1</button>
+            <span class="text-muted">(失焦自动刷新)</span>
+        </div>
+        <div class="tip">桶数 × 比例 = 混料数量，自动分配到对应物料</div>
+        <div class="mix-show" id="mixResult">等待配置...</div>
+    </div>
+
+    <script>
+        // ========== 数据 ==========
+        let data = {
+            list: [],
+            mixConfig: {
+                sel1: "",
+                sel2: "",
+                ratioA: 0,
+                ratioB: 0,
+                bucketNum: 0,
+                ratioLocked: false
+            }
+        };
+
+        // ========== 自动保存 & 加载 ==========
+        function autoSave() {
+            try {
+                localStorage.setItem('plasticCounterData', JSON.stringify(data));
+                updateSaveStatus(true);
+            } catch (e) {
+                console.warn('自动保存失败', e);
+                updateSaveStatus(false);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem('plasticCounterData');
+                if (!raw) return false;
+                const obj = JSON.parse(raw);
+                if (!obj || typeof obj !== 'object') return false;
+                // 合并数据
+                data.list = Array.isArray(obj.list) ? obj.list.map(p => ({
+                    name: p.name || '未命名',
+                    qty: typeof p.qty === 'number' ? p.qty : 0,
+                    mix: typeof p.mix === 'number' ? p.mix : 0
+                })) : [];
+                data.mixConfig = {
+                    sel1: obj.mixConfig?.sel1 || "",
+                    sel2: obj.mixConfig?.sel2 || "",
+                    ratioA: typeof obj.mixConfig?.ratioA === 'number' ? obj.mixConfig.ratioA : 0,
+                    ratioB: typeof obj.mixConfig?.ratioB === 'number' ? obj.mixConfig.ratioB : 0,
+                    bucketNum: typeof obj.mixConfig?.bucketNum === 'number' ? obj.mixConfig.bucketNum : 0,
+                    ratioLocked: !!obj.mixConfig?.ratioLocked
+                };
+                // 确保每个item都有mix和qty
+                data.list.forEach(it => {
+                    if (typeof it.mix !== 'number') it.mix = 0;
+                    if (typeof it.qty !== 'number') it.qty = 0;
+                });
+                // 如果列表为空，重置混料选择
+                if (data.list.length === 0) {
+                    data.mixConfig.sel1 = "";
+                    data.mixConfig.sel2 = "";
+                }
+                // 检查选中的索引是否有效
+                const maxIdx = data.list.length - 1;
+                if (data.mixConfig.sel1 && Number(data.mixConfig.sel1) > maxIdx) data.mixConfig.sel1 = "";
+                if (data.mixConfig.sel2 && Number(data.mixConfig.sel2) > maxIdx) data.mixConfig.sel2 = "";
+                return true;
+            } catch (e) {
+                console.warn('读取本地数据失败', e);
+                return false;
+            }
+        }
+
+        function manualSave() {
+            autoSave();
+            const status = document.getElementById('saveStatus');
+            status.textContent = '✅ 已保存';
+            status.className = 'save-status';
+            setTimeout(() => {
+                status.textContent = '● 已自动保存';
+                status.className = 'save-status';
+            }, 1500);
+        }
+
+        function updateSaveStatus(ok) {
+            const el = document.getElementById('saveStatus');
+            if (ok) {
+                el.textContent = '● 已自动保存';
+                el.className = 'save-status';
+            } else {
+                el.textContent = '⚠️ 保存失败';
+                el.className = 'save-status saving';
+            }
+        }
+
+        // ========== 渲染 ==========
+        function render() {
+            const tb = document.getElementById('tableBody');
+            tb.innerHTML = '';
+            const sel1Dom = document.getElementById('mixSel1');
+            const sel2Dom = document.getElementById('mixSel2');
+            sel1Dom.innerHTML = '<option value="">选择物料1</option>';
+            sel2Dom.innerHTML = '<option value="">选择物料2</option>';
+
+            const emptyTip = document.getElementById('emptyTip');
+            if (data.list.length === 0) {
+                emptyTip.style.display = 'block';
+            } else {
+                emptyTip.style.display = 'none';
+            }
+
+            data.list.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                const total = (item.mix || 0) + (item.qty || 0);
+                const nameSafe = escapeHtml(item.name);
+                tr.innerHTML = `
+                <td class="name-cell">${nameSafe}</td>
+                <td style="font-weight:500;">
+                    <span style="color:#c2410c;">${item.mix||0}</span>
+                    <span style="color:#888;">+</span>
+                    <input id="qtyInput_${idx}" class="qty-edit-input" type="number" value="${item.qty}" 
+                           onblur="editQtyValue(${idx})" inputmode="numeric" step="1" min="0">
+                    <span style="color:#888;">=</span>
+                    <span style="font-weight:700;color:#1a237e;">${total}</span>
+                </td>
+                <td>
+                    <div class="grid-2x2">
+                        <button class="plus" onclick="addQtyConfirm(${idx},1)">+1</button>
+                        <button class="plus" onclick="addQtyConfirm(${idx},2)">+2</button>
+                        <button class="plus" onclick="addQtyConfirm(${idx},5)">+5</button>
+                        <button class="plus" onclick="addQtyConfirm(${idx},10)">+10</button>
+                    </div>
+                </td>
+                <td class="action-cell">
+                    <button class="row-clear-btn small-btn" onclick="clearRowQty(${idx})">清零</button>
+                    <button class="del small-btn" onclick="delRow(${idx})">删除</button>
+                </td>
+                `;
+                tb.appendChild(tr);
+
+                const opt1 = document.createElement('option');
+                opt1.value = idx;
+                opt1.textContent = nameSafe;
+                sel1Dom.appendChild(opt1);
+                const opt2 = document.createElement('option');
+                opt2.value = idx;
+                opt2.textContent = nameSafe;
+                sel2Dom.appendChild(opt2);
+            });
+
+            // 恢复选中值
+            sel1Dom.value = data.mixConfig.sel1;
+            sel2Dom.value = data.mixConfig.sel2;
+            document.getElementById('ratioA').value = data.mixConfig.ratioA;
+            document.getElementById('ratioB').value = data.mixConfig.ratioB;
+            document.getElementById('bucketNum').value = data.mixConfig.bucketNum;
+
+            // 比例锁定状态
+            if (data.mixConfig.ratioLocked && data.mixConfig.ratioA > 0 && data.mixConfig.ratioB > 0) {
+                document.getElementById("ratioInputWrap").classList.add("hide-el");
+                document.getElementById("ratioTextWrap").classList.remove("hide-el");
+                document.getElementById("showRatioVal").innerText = `${data.mixConfig.ratioA}:${data.mixConfig.ratioB}`;
+            } else {
+                document.getElementById("ratioInputWrap").classList.remove("hide-el");
+                document.getElementById("ratioTextWrap").classList.add("hide-el");
+            }
+
+            // 更新混料结果显示
+            updateMixResult();
+        }
+
+        function updateMixResult() {
+            const el = document.getElementById('mixResult');
+            const idx1 = data.mixConfig.sel1;
+            const idx2 = data.mixConfig.sel2;
+            const rA = data.mixConfig.ratioA;
+            const rB = data.mixConfig.ratioB;
+            const bucket = data.mixConfig.bucketNum;
+
+            if (idx1 === "" || idx2 === "" || idx1 === idx2) {
+                el.textContent = '⚠️ 请选择两个不同的物料';
+                return;
+            }
+            if (rA <= 0 || rB <= 0) {
+                el.textContent = '⚠️ 比例需大于0，请设置比例并锁定';
+                return;
+            }
+            const i1 = Number(idx1);
+            const i2 = Number(idx2);
+            if (i1 >= data.list.length || i2 >= data.list.length) {
+                el.textContent = '⚠️ 所选物料不存在';
+                return;
+            }
+            const name1 = data.list[i1].name;
+            const name2 = data.list[i2].name;
+            const numA = bucket * rA;
+            const numB = bucket * rB;
+            el.innerHTML = `🧮 ${name1}：<strong>${numA}</strong>  &nbsp;|&nbsp;  ${name2}：<strong>${numB}</strong>  &nbsp; (桶数 ${bucket} × 比例 ${rA}:${rB})`;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // ========== 混料计算核心 ==========
+        function realTimeCalcMix() {
+            const idx1 = data.mixConfig.sel1;
+            const idx2 = data.mixConfig.sel2;
+            const rA = data.mixConfig.ratioA;
+            const rB = data.mixConfig.ratioB;
+            const bucket = data.mixConfig.bucketNum;
+
+            // 重置所有mix为0
+            data.list.forEach(d => d.mix = 0);
+
+            if (idx1 === "" || idx2 === "" || idx1 === idx2) {
+                render();
+                return;
+            }
+            if (rA <= 0 || rB <= 0 || bucket <= 0) {
+                render();
+                return;
+            }
+            const i1 = Number(idx1);
+            const i2 = Number(idx2);
+            if (i1 >= data.list.length || i2 >= data.list.length) {
+                render();
+                return;
+            }
+            data.list[i1].mix = bucket * rA;
+            data.list[i2].mix = bucket * rB;
+            render();
+            autoSave();
+        }
+
+        // ========== 物料操作 ==========
+        function addRow() {
+            const name = document.getElementById('newName').value.trim();
+            if (!name) { alert('请输入物料名称'); return; }
+            // 重名检查
+            if (data.list.some(d => d.name === name)) {
+                alert('⚠️ 该物料已存在');
+                return;
+            }
+            data.list.push({ name: name, qty: 0, mix: 0 });
+            document.getElementById('newName').value = '';
+            render();
+            autoSave();
+        }
+
+        function addQtyConfirm(idx, step) {
+            if (idx >= data.list.length) return;
+            const item = data.list[idx];
+            if (!confirm(`确定给【${item.name}】计数增加 ${step}？\n当前计数：${item.qty} → ${item.qty + step}`)) {
+                return;
+            }
+            item.qty = Number(item.qty || 0) + step;
+            render();
+            autoSave();
+        }
+
+        function delRow(idx) {
+            if (idx >= data.list.length) return;
+            const item = data.list[idx];
+            if (!confirm(`确定要删除物料【${item.name}】吗？数据会丢失！`)) return;
+            data.list.splice(idx, 1);
+            // 清理混料选择
+            if (data.mixConfig.sel1 === String(idx)) data.mixConfig.sel1 = "";
+            if (data.mixConfig.sel2 === String(idx)) data.mixConfig.sel2 = "";
+            // 调整索引
+            if (data.mixConfig.sel1 && Number(data.mixConfig.sel1) > idx) {
+                data.mixConfig.sel1 = String(Number(data.mixConfig.sel1) - 1);
+            }
+            if (data.mixConfig.sel2 && Number(data.mixConfig.sel2) > idx) {
+                data.mixConfig.sel2 = String(Number(data.mixConfig.sel2) - 1);
+            }
+            render();
+            autoSave();
+        }
+
+        function clearRowQty(idx) {
+            if (idx >= data.list.length) return;
+            const item = data.list[idx];
+            if (!confirm(`⚠️ 清零【${item.name}】本行计数，混料数据保留，确定？`)) return;
+            item.qty = 0;
+            render();
+            autoSave();
+        }
+
+        function editQtyValue(idx) {
+            if (idx >= data.list.length) return;
+            const dom = document.getElementById(`qtyInput_${idx}`);
+            if (!dom) return;
+            const newVal = Number(dom.value) || 0;
+            const item = data.list[idx];
+            if (item.qty === newVal) return;
+            if (!confirm(`修改【${item.name}】计数：${item.qty} → ${newVal}，确认？`)) {
+                dom.value = item.qty;
+                return;
+            }
+            item.qty = newVal;
+            render();
+            autoSave();
+        }
+
+        function clearAllQty() {
+            if (!confirm('⚠️ 即将清空全部计数、混料数值，桶数置0；物料名称与比例配置保留，确定执行？')) return;
+            data.list.forEach(d => { d.qty = 0;
+                d.mix = 0; });
+            data.mixConfig.bucketNum = 0;
+            document.getElementById('bucketNum').value = 0;
+            render();
+            autoSave();
+        }
+
+        // ========== 比例操作 ==========
+        function confirmRatio() {
+            const rA = Number(document.getElementById('ratioA').value);
+            const rB = Number(document.getElementById('ratioB').value);
+            if (!rA || !rB || rA <= 0 || rB <= 0) {
+                alert('❌ 比例数值必须大于0');
+                return;
+            }
+            if (!confirm(`确认锁定比例 ${rA}:${rB}？锁定后隐藏比例输入框，需要点「修改比例」才能编辑`)) {
+                return;
+            }
+            data.mixConfig.ratioA = rA;
+            data.mixConfig.ratioB = rB;
+            data.mixConfig.ratioLocked = true;
+            render();
+            realTimeCalcMix();
+            autoSave();
+        }
+
+        function unlockRatio() {
+            if (!confirm('⚠️ 确定解锁修改比例？修改后表格混料会同步重新计算')) {
+                return;
+            }
+            data.mixConfig.ratioLocked = false;
+            render();
+            document.getElementById('mixResult').innerText = '⚠️ 比例已解锁，可以编辑';
+            autoSave();
+        }
+
+        // ========== 桶数操作 ==========
+        function bucketAddOneConfirm() {
+            const oldVal = Number(document.getElementById('bucketNum').value) || 0;
+            const newVal = oldVal + 1;
+            if (!confirm(`桶数由 ${oldVal} 增加到 ${newVal}，确认？混料会刷新`)) {
+                return;
+            }
+            data.mixConfig.bucketNum = newVal;
+            document.getElementById('bucketNum').value = newVal;
+            realTimeCalcMix();
+            autoSave();
+        }
+
+        // ========== 统计 ==========
+        function calcTotal() {
+            let totalSum = 0;
+            let msgText = "==== 统计结果（数量0不计入）====\n";
+            let hasData = false;
+            data.list.forEach(item => {
+                const rowTotal = (item.mix || 0) + (item.qty || 0);
+                if (rowTotal > 0) {
+                    totalSum += rowTotal;
+                    msgText += `${item.name}：${rowTotal}\n`;
+                    hasData = true;
+                }
+            });
+            if (!hasData) {
+                msgText += '（暂无数据）\n';
+            }
+            msgText += `\n✅ 总合计数量：${totalSum}`;
+            alert(msgText);
+        }
+
+        // ========== 文件导入导出 ==========
+        function saveFile() {
+            try {
+                const json = JSON.stringify(data, null, 2);
+                const blob = new Blob([json], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                const now = new Date();
+                const ts = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+                a.download = `塑料米计数_${ts}.json`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+                alert('✅ 备份导出成功！');
+            } catch (e) {
+                alert('❌ 导出失败：' + e.message);
+            }
+        }
+
+        function readFile(dom) {
+            const file = dom.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const obj = JSON.parse(e.target.result);
+                    if (!obj || typeof obj !== 'object') throw new Error('无效数据');
+                    if (!Array.isArray(obj.list)) throw new Error('缺少list字段');
+
+                    const newData = {
+                        list: obj.list.map(p => ({
+                            name: p.name || '未命名',
+                            qty: typeof p.qty === 'number' ? p.qty : 0,
+                            mix: typeof p.mix === 'number' ? p.mix : 0
+                        })),
+                        mixConfig: {
+                            sel1: "",
+                            sel2: "",
+                            ratioA: typeof obj.mixConfig?.ratioA === 'number' ? obj.mixConfig.ratioA : 0,
+                            ratioB: typeof obj.mixConfig?.ratioB === 'number' ? obj.mixConfig.ratioB : 0,
+                            bucketNum: typeof obj.mixConfig?.bucketNum === 'number' ? obj.mixConfig.bucketNum : 0,
+                            ratioLocked: !!obj.mixConfig?.ratioLocked
+                        }
+                    };
+                    // 清理无效索引
+                    const maxIdx = newData.list.length - 1;
+                    if (newData.mixConfig.sel1 && Number(newData.mixConfig.sel1) > maxIdx) newData.mixConfig.sel1 = "";
+                    if (newData.mixConfig.sel2 && Number(newData.mixConfig.sel2) > maxIdx) newData.mixConfig.sel2 = "";
+                    // 确保比例锁定状态正确
+                    if (newData.mixConfig.ratioA <= 0 || newData.mixConfig.ratioB <= 0) {
+                        newData.mixConfig.ratioLocked = false;
+                    }
+                    data = newData;
+                    realTimeCalcMix();
+                    render();
+                    autoSave();
+                    alert('✅ 导入成功！数据已恢复。');
+                } catch (err) {
+                    alert('❌ 文件解析失败，请确认是本程序导出的JSON文件\n' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            dom.value = '';
+        }
+
+        // ========== 事件绑定 ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载本地数据
+            const loaded = loadFromLocalStorage();
+            if (loaded) {
+                realTimeCalcMix();
+                render();
+                // 如果有数据，显示提示
+                if (data.list.length > 0) {
+                    const status = document.getElementById('saveStatus');
+                    status.textContent = '● 已恢复数据';
+                    status.className = 'save-status';
+                    setTimeout(() => {
+                        status.textContent = '● 已自动保存';
+                        status.className = 'save-status';
+                    }, 2000);
+                }
+            } else {
+                render();
+            }
+
+            // 桶数变化
+            document.getElementById('bucketNum').addEventListener('change', function() {
+                const val = Number(this.value) || 0;
+                data.mixConfig.bucketNum = val;
+                realTimeCalcMix();
+                autoSave();
+            });
+
+            // 物料选择变化
+            document.getElementById('mixSel1').addEventListener('change', function() {
+                data.mixConfig.sel1 = this.value;
+                realTimeCalcMix();
+                autoSave();
+            });
+            document.getElementById('mixSel2').addEventListener('change', function() {
+                data.mixConfig.sel2 = this.value;
+                realTimeCalcMix();
+                autoSave();
+            });
+
+            // 输入框失焦自动保存
+            document.getElementById('ratioA').addEventListener('change', function() {
+                if (!data.mixConfig.ratioLocked) {
+                    data.mixConfig.ratioA = Number(this.value) || 0;
+                    autoSave();
+                }
+            });
+            document.getElementById('ratioB').addEventListener('change', function() {
+                if (!data.mixConfig.ratioLocked) {
+                    data.mixConfig.ratioB = Number(this.value) || 0;
+                    autoSave();
+                }
+            });
+
+            // 页面关闭前保存
+            window.addEventListener('beforeunload', function() {
+                autoSave();
+            });
+
+            // 页面可见性变化时保存（切后台/返回时）
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden) {
+                    autoSave();
+                } else {
+                    // 回到页面时重新加载（防止其他标签页修改）
+                    const loaded = loadFromLocalStorage();
+                    if (loaded) {
+                        realTimeCalcMix();
+                        render();
+                    }
+                }
+            });
+        });
+
+        // ========== 额外：点击"保存到本地"时状态反馈 ==========
+        // manualSave 已定义
+
+        // 暴露全局函数
+        window.addRow = addRow;
+        window.addQtyConfirm = addQtyConfirm;
+        window.delRow = delRow;
+        window.clearRowQty = clearRowQty;
+        window.editQtyValue = editQtyValue;
+        window.clearAllQty = clearAllQty;
+        window.confirmRatio = confirmRatio;
+        window.unlockRatio = unlockRatio;
+        window.bucketAddOneConfirm = bucketAddOneConfirm;
+        window.calcTotal = calcTotal;
+        window.saveFile = saveFile;
+        window.readFile = readFile;
+        window.manualSave = manualSave;
+        window.realTimeCalcMix = realTimeCalcMix;
+    </script>
+
+</body>
+</html>
